@@ -1,6 +1,7 @@
 import { Body, Controller, Patch, Post } from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto.js';
 import { AuthService } from './auth.service.js';
+import { LoginDto } from './dto/login.dto.js';
 
 // - /auth/register : POST
 // - /auth/login : POST
@@ -17,7 +18,8 @@ export class AuthController {
     }
 
     @Post('login')
-    login(){
+    login(@Body() loginDto: LoginDto){
+        console.log(loginDto);
         return "User berhasil login";
     }
 
