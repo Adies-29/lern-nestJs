@@ -7,10 +7,7 @@ import { LogMiddlewareMiddleware } from './middlewares/log-middleware/log-middle
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { TypeOrmModule } from '@nestjs/typeorm';
-<<<<<<< HEAD
-=======
 import { config } from 'rxjs';
->>>>>>> database
   
 
 @Module({
@@ -42,12 +39,7 @@ import { config } from 'rxjs';
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_DATABASE'),
 
-<<<<<<< HEAD
-        //otomatis sync .entity ke table 
-        autoLoadEntities: true,
-=======
         autoLoadEntities:true, 
->>>>>>> database
 
         synchronize: configService.get<string>('NODE_ENV') === 'development'
       })
