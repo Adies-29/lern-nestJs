@@ -1,12 +1,20 @@
 services:
+<<<<<<< HEAD
   #konfigurasi untuk container database 
   postgres-db:
     image: postgres:16-alpine 
     container_name: harkat_postgre_container
+=======
+  #nama service container basis data
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: harkat_postgres_container
+>>>>>>> database
     restart: always
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: supersecretpassword
+<<<<<<< HEAD
       POSTGRES_DB: harkat_app_library
     ports: 
       #format portDiKomputer:PostDiContainer 
@@ -16,3 +24,15 @@ services:
       - postgres_data_volume:/var/lib/postgresql/data
 volumes:
   postgres_data_volume:
+=======
+      POSTGRES_DB: harkat_kelas_d
+    ports:
+      #Format: "PortKomputerKalian:PortKomputerContainerDocker"
+      - "5433:5432"
+    volumes:
+      #Menyimpan data database kedalam volume disk laptop agar tidak hilang
+      - postgres_data_volume:/var/lib/postgresql/data
+
+volumes:
+  postgres_data_volume:
+>>>>>>> database

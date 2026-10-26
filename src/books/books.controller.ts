@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Delete } from '@nestjs/common';
 import { BooksService } from './books.service.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
 
@@ -20,12 +20,17 @@ export class BooksController {
 
     //menampilkan data buku berdasarkan id
     @Get(':id')
-    getBookById(@Param('id') id: string): string{
-        return `Data buku berdasarkan id: ${id}`;
+    getBookById(@Param('id') id: string){
+        return this.booksService.findById(id)
     }
 
     @Put(':id')
-    updateBook(@Param('id') id: string): string{
-        return `Data buku dengan id ${id} berhasil diperbarui`;
+    updateBook(@Param('id') id: string, @Body() dto:CreateBookDto){
+        return this.booksService.update(id, dto)
+    }
+
+    @Delete(':id')
+    delete(@Param('id') id:string){
+        return this.booksService.remove(id)
     }
 }
