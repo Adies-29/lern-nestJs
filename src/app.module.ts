@@ -8,6 +8,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { config } from 'rxjs';
+import { UsersModule } from './users/users.module.js';
+import { AuthorModule } from './author/author.module.js';
   
 
 @Module({
@@ -43,7 +45,11 @@ import { config } from 'rxjs';
 
         synchronize: configService.get<string>('NODE_ENV') === 'development'
       })
-    })
+    }),
+
+    UsersModule,
+
+    AuthorModule
   ],
   controllers: [AppController],
   providers: [AppService],
