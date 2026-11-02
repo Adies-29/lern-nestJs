@@ -7,9 +7,14 @@ import { LogMiddlewareMiddleware } from './middlewares/log-middleware/log-middle
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { config } from 'rxjs';
 import { UsersModule } from './users/users.module.js';
 import { AuthorModule } from './author/author.module.js';
+import { CustomersModule } from './customers/customers.module.js';
+import { CategoriesModule } from './categories/categories.module.js';
+import { PublishersModule } from './publishers/publishers.module.js';
+import { OrdersModule } from './orders/orders.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
+import { ShipmentsModule } from './shipments/shipments.module.js';
   
 
 @Module({
@@ -43,13 +48,26 @@ import { AuthorModule } from './author/author.module.js';
 
         autoLoadEntities:true, 
 
-        synchronize: configService.get<string>('NODE_ENV') === 'development'
+        // Matikan synchronize agar skema dikelola melalui migrasi
+        synchronize: false
       })
     }),
 
     UsersModule,
 
-    AuthorModule
+    AuthorModule,
+
+    CustomersModule,
+
+    CategoriesModule,
+
+    PublishersModule,
+
+    OrdersModule,
+
+    PaymentsModule,
+
+    ShipmentsModule
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -44,6 +44,100 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## 🗄️ Database Migration (TypeORM)
+
+Proyek ini menggunakan **TypeORM Migration** untuk mengelola skema database secara terstruktur dan aman.
+
+> [!IMPORTANT]
+> Pastikan `synchronize: false` di [src/app.module.ts](src/app.module.ts) agar perubahan entity tidak langsung mengubah database otomatis tanpa melalui file migrasi.
+
+---
+
+### 📋 Ringkasan Perintah (Cheat Sheet)
+
+| Perintah | Deskripsi |
+| :--- | :--- |
+| `npm run migration:generate -- ./src/migrations/<NamaMigrasi>` | Membuat file migrasi baru berdasarkan perbedaan antara entity kode dan database. |
+| `npm run migration:show` | Melihat daftar seluruh migrasi dan statusnya (`[ ]` pending, `[X]` executed). |
+| `npm run migration:run` | Menjalankan seluruh file migrasi yang pending ke database. |
+| `npm run migration:revert` | Membatalkan/rollback satu migrasi terakhir yang sudah dijalankan. |
+| `npm run schema:drop` | Menghapus seluruh tabel di database (gunakan dengan hati-hati). |
+
+---
+
+### 🔄 Alur Sehari-hari (Ketika Menambah / Mengubah Entity)
+
+Gunakan alur ini setiap kali Anda menambah kolom baru, tabel baru, atau mengubah tipe data pada file `.entity.ts`:
+
+1. **Ubah file entity** yang diinginkan (contoh: menambahkan kolom di `src/users/entities/user.entity.ts`).
+2. **Generate file migrasi:**
+   ```bash
+   npm run migration:generate -- ./src/migrations/AddFotoAndIsActiveToUser
+   ```
+   *File baru `[timestamp]-AddFotoAndIsActiveToUser.ts` akan otomatis dibuat di folder `src/migrations/`.*
+3. **Review isi file migrasi** di folder `src/migrations/` untuk memastikan query SQL `up()` dan `down()` sudah sesuai ekspektasi.
+4. **Cek status migrasi:**
+   ```bash
+   npm run migration:show
+   # Output: [ ] AddFotoAndIsActiveToUser (pending)
+   ```
+5. **Jalankan migrasi ke database:**
+   ```bash
+   npm run migration:run
+   ```
+6. **Verifikasi kembali:**
+   ```bash
+   npm run migration:show
+   # Output: [X] 1 AddFotoAndIsActiveToUser (sudah aktif)
+   ```
+
+---
+
+### 🚀 Alur Memulai Dari Awal (Reset & Fresh Initial Migration)
+
+Gunakan alur ini jika Anda ingin mengosongkan database dan membuat satu file migrasi awal yang bersih (*Initial Migration*) yang mencakup seluruh entity:
+
+1. **Hapus seluruh file migrasi lama:**
+   ```bash
+   rm -rf src/migrations/* dist/migrations/*
+   ```
+2. **Kosongkan database:**
+   ```bash
+   npm run schema:drop
+   ```
+   *Atau jika ingin me-reset container Docker:*
+   ```bash
+   docker compose down -v && docker compose up -d
+   ```
+3. **Generate Initial Migration:**
+   ```bash
+   npm run migration:generate -- ./src/migrations/InitialMigration
+   ```
+   *TypeORM akan membuat file SQL yang mencakup pembuatan semua tabel, relasi foreign key, constraint, dan index dari awal.*
+4. **Jalankan migrasi ke database:**
+   ```bash
+   npm run migration:run
+   ```
+5. **Cek status:**
+   ```bash
+   npm run migration:show
+   ```
+
+---
+
+### ⚠️ Tips & Troubleshooting
+
+1. **Pesan "No changes in database schema were found":**
+   Pesan ini muncul jika tidak ada perbedaan antara file entity dan database. Hal ini biasanya terjadi jika:
+   - Anda belum mengubah file entity.
+   - Atau `synchronize: true` aktif saat `nest start --watch`, sehingga database sudah disinkronkan otomatis sebelum perintah generate dijalankan. Pastikan `synchronize: false` di `src/app.module.ts`.
+2. **Naming Convention Kolom:**
+   Secara default, PostgreSQL peka huruf besar/kecil (*case-sensitive*) jika menggunakan camelCase. Disarankan selalu menyertakan opsi `name` berformat `snake_case` pada decorator `@Column`:
+   ```typescript
+   @Column({ name: 'is_active', type: 'boolean', default: true })
+   isActive: boolean;
+   ```
+
 ## Run tests
 
 ```bash

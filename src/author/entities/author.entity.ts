@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
-import { Book } from "../../books/entities/book-entity.js";
+import { Book } from "../../books/entities/books.entity.js";
 
 @Entity({name:'authors'})
 

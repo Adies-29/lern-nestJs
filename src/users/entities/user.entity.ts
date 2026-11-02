@@ -8,17 +8,26 @@ export class User{
     @Column({type:'varchar', length: 65})
     nama: string;
 
-    @Column({type:'varchar', length: 65})
+    @Column({type:'varchar', length: 65, unique: true})
     email: string;
 
     @Column({type:'varchar'})
     password: string;
+
+    @Column({type:'varchar', length: 20, default: 'user'})
+    role: string;
 
     @Column({type:'varchar', length: 65})
     phone: string;
 
     @Column({type:'varchar'})
     alamat: string;
+
+    @Column({type:'varchar', length: 65, nullable:true})
+    foto: string;
+
+    @Column({type:'boolean', default: true})
+    isActive: boolean;
 
     @CreateDateColumn({name:'created_at'})
     createdAt: Date;
