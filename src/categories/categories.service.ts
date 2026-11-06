@@ -1,25 +1,25 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Category } from './entities/categories.entity.js';
 import { Repository } from 'typeorm';
+import { Category } from './entities/categories.entity.js';
 import { CreateCategoryDto } from './dto/createCategory.dto.js';
 
 @Injectable()
 export class CategoriesService {
     constructor(
         @InjectRepository(Category)
-        private categoryRepository: Repository<Category>
-    ){}
+        private readonly categoryRepository: Repository<Category>
+    ) {}
 
-    //mencari semua data kategori
+    //menampilkan semua data kategori
     async findAll(): Promise<Category[]>{
         return await this.categoryRepository.find({
             order:{createdAt:'DESC'}
         })
     }
 
-    //mencari data categori berdasarkan id
-    async findOne(id: string): Promise<Category> {
+    //menampilkan data kategori berdasarkan id 
+    async findById(id: string): Promise<Category>{
         const category = await this.categoryRepository.findOneBy({id})
 
         if(!category){
@@ -29,7 +29,7 @@ export class CategoriesService {
         return category
     }
 
-    //membuat data kategori baru 
+    //menyimpan data kategori baru
     async create(category: CreateCategoryDto): Promise<Category>{
         const newCategory = this.categoryRepository.create(category);
 
@@ -38,7 +38,7 @@ export class CategoriesService {
 
     //mengubah data kategori berdasarkan id
     async update(id: string, updateCategory: CreateCategoryDto): Promise<Category>{
-        const category = await this.findOne(id)
+        const category = await this.findById(id)
 
         const updatedCategory = this.categoryRepository.merge(category, updateCategory);
 
@@ -47,7 +47,7 @@ export class CategoriesService {
 
     //menghapus data kategori berdasarkan id
     async remove(id: string): Promise<{message:string, deletedId:string}>{
-        await this.findOne(id)
+        await this.findById(id)
 
         await this.categoryRepository.softDelete(id)
 

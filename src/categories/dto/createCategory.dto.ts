@@ -1,6 +1,6 @@
-import { IsNotEmpty } from "class-validator";
+import { IsNotEmpty, MaxLength } from "class-validator";
 
 export class CreateCategoryDto {
-    @IsNotEmpty({message:"Nama Kategori tidak boleh kosong"})
+    @IsNotEmpty({message: 'Nama Category Harus diisi'})
     readonly name: string;
 }
