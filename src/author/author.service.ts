@@ -1,72 +1,59 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Author } from './entities/author.entity.js';
 import { Repository } from 'typeorm';
+import { Author } from './entities/author.entity.js';
 import { CreateAuthorDto } from './dto/createAuthor.dto.js';
 
 @Injectable()
 export class AuthorService {
     constructor(
-        @InjectRepository(Author) 
+        @InjectRepository(Author)
         private readonly authorRepository: Repository<Author>
     ) {}
 
     //menampilkan semua data author
     async findAll(): Promise<Author[]> {
         return await this.authorRepository.find({
-            order: {createdAt: 'DESC'}
+            order: { createdAt: 'DESC' }
         });
     }
 
     //menampilkan data author berdasarkan id
-    async findOne(id: string): Promise<Author> {
-        //cari dulu author berdasarkan id
-        const author = await this.authorRepository.findOneBy({id})
+    async findById(id: string): Promise<Author> {
+        const author = await this.authorRepository.findOneBy({ id });
 
-        //jika tidak ditemukan, maka lempar error
-        if(!author){
-            throw new Error(`Author with id ${id} not found`);
+        if (!author) {
+            throw new NotFoundException(`Author ${id} tidak ditemukan`);
         }
 
         return author;
     }
 
-    //menambahkan data author 
+    //menyimpan data author baru
     async create(author: CreateAuthorDto): Promise<Author> {
         const newAuthor = this.authorRepository.create(author);
 
         return await this.authorRepository.save(newAuthor);
     }
 
-    //mengubah data author
-    async update(id: string, author: CreateAuthorDto): Promise<Author> {
-        //cari dulu author berdasarkan id
-        const existingAuthor = await this.authorRepository.findOneBy({id})
+    //mengubah data author berdasarkan id
+    async update(id: string, updateAuthor: CreateAuthorDto): Promise<Author> {
+        const author = await this.findById(id);
 
-        //jika tidak ditemukan, maka lempar error
-        if(!existingAuthor){
-            throw new Error(`Author with id ${id} not found`);
-        }
-
-        //update data author
-        const updatedAuthor = Object.assign(existingAuthor, author);
+        const updatedAuthor = this.authorRepository.merge(author, updateAuthor);
 
         return await this.authorRepository.save(updatedAuthor);
     }
-    
 
-    //menghapus data author
-    async remove(id: string): Promise<{message: string, id: string}> {
-        //cari dulu author berdasarkan id
-        const existingAuthor = await this.authorRepository.findOneBy({id})
+    //menghapus data author berdasarkan id
+    async remove(id: string): Promise<{ message: string; deletedId: string }> {
+        await this.findById(id);
 
-        //jika tidak ditemukan, maka lempar error
-        if(!existingAuthor){
-            throw new Error(`Author with id ${id} not found`);
-        }
+        await this.authorRepository.softDelete(id);
 
-        await this.authorRepository.softRemove(existingAuthor);
-
-        return {message: `Author with id ${id} has been deleted`, id};
+        return {
+            message: `Author ${id} berhasil dihapus`,
+            deletedId: id
+        };
     }
 }

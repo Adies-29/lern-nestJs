@@ -6,35 +6,35 @@ import { CreateAuthorDto } from './dto/createAuthor.dto.js';
 export class AuthorController {
     constructor(
         private readonly authorService: AuthorService
-    ){}
+    ) {}
 
-    //menampilkan data author
+    //mencari semua data author
     @Get()
-    getAllAuthors() {
+    findAll() {
         return this.authorService.findAll();
     }
 
-    //menampilkan data author berdasarkan id
+    //mencari data author berdasarkan id
     @Get(':id')
-    getAuthorById(@Param('id') id: string) {
-        return this.authorService.findOne(id);
+    findOne(@Param('id') id: string) {
+        return this.authorService.findById(id);
     }
 
-    //menambahkan data author
+    //menambahkan data author baru
     @Post()
-    createAuthor(@Body() author: CreateAuthorDto){
+    create(@Body() author: CreateAuthorDto) {
         return this.authorService.create(author);
     }
 
-    //mengubah data author
+    //mengubah data author berdasarkan id
     @Put(':id')
-    updateAuthor(@Param('id') id: string, @Body() author: CreateAuthorDto){
-        return this.authorService.update(id, author);
+    update(@Param('id') id: string, @Body() updateAuthor: CreateAuthorDto) {
+        return this.authorService.update(id, updateAuthor);
     }
 
-    //menghapus data author
+    //menghapus data author berdasarkan id
     @Delete(':id')
-    removeAuthor(@Param('id') id: string){
+    remove(@Param('id') id: string) {
         return this.authorService.remove(id);
     }
 }

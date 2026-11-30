@@ -1,36 +1,40 @@
-import { Body, Controller, Get, Param, Post, Put, Delete } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
 import { BooksService } from './books.service.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
 
 @Controller('books')
 export class BooksController {
-    constructor(private readonly booksService: BooksService) {}
+    constructor(
+        private readonly booksService: BooksService
+    ) {}
 
-    //menampilkan semua data buku
+    //mencari semua data buku
     @Get()
-    getBooks(){
+    findAll() {
         return this.booksService.findAll();
+    }
+
+    //mencari data buku berdasarkan id
+    @Get(':id')
+    findOne(@Param('id') id: string) {
+        return this.booksService.findById(id);
     }
 
     //menambahkan data buku baru
     @Post()
-    createBook(@Body() createBookDto: CreateBookDto){
-        return this.booksService.create(createBookDto);
+    create(@Body() book: CreateBookDto) {
+        return this.booksService.create(book);
     }
 
-    //menampilkan data buku berdasarkan id
-    @Get(':id')
-    getBookById(@Param('id') id: string){
-        return this.booksService.findById(id)
-    }
-
+    //mengubah data buku berdasarkan id
     @Put(':id')
-    updateBook(@Param('id') id: string, @Body() dto:CreateBookDto){
-        return this.booksService.update(id, dto)
+    update(@Param('id') id: string, @Body() updateBook: CreateBookDto) {
+        return this.booksService.update(id, updateBook);
     }
 
+    //menghapus data buku berdasarkan id
     @Delete(':id')
-    delete(@Param('id') id:string){
-        return this.booksService.remove(id)
+    remove(@Param('id') id: string) {
+        return this.booksService.remove(id);
     }
 }

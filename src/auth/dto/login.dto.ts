@@ -1,10 +1,11 @@
-import { IsEmail, IsNotEmpty } from "class-validator";
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
-export class LoginDto{
-    @IsNotEmpty({message:"Email tidak boleh kosong"})
-    @IsEmail({},{message:"Email harus valid"})
+export class LoginDto {
+    @IsEmail({}, { message: 'Email harus valid' })
+    @IsNotEmpty({ message: 'Email tidak boleh kosong' })
     readonly email: string;
 
-    @IsNotEmpty({message:"Password tidak boleh kosong"})
+    @IsString({ message: 'Password harus berupa teks' })
+    @IsNotEmpty({ message: 'Password tidak boleh kosong' })
     readonly password: string;
 }

@@ -138,6 +138,329 @@ Gunakan alur ini jika Anda ingin mengosongkan database dan membuat satu file mig
    isActive: boolean;
    ```
 
+---
+
+## 📚 API Specification
+
+- **Base URL:** `http://localhost:3000` (sesuai `PORT` pada `.env`)
+- **Content-Type:** `application/json`
+- **Validasi Global:** `ValidationPipe` aktif (`whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`) — field yang tidak ada di DTO akan ditolak dengan HTTP `400 Bad Request`.
+
+### Format Response Standar
+
+Seluruh response sukses dibungkus otomatis oleh `TransformResponseInterceptor`:
+
+```json
+{
+  "success": true,
+  "message": "Data berhasil diambil",
+  "statusCode": 200,
+  "data": {}
+}
+```
+
+### Kode Status HTTP Umum
+
+| Status | Keterangan |
+| :--- | :--- |
+| `200 OK` | Permintaan berhasil (`GET`, `PUT`, `PATCH`, `DELETE`, `POST` auth tertentu). |
+| `201 Created` | Data baru berhasil dibuat (`POST`). |
+| `400 Bad Request` | Validasi DTO gagal, stok tidak cukup, atau token reset tidak valid. |
+| `401 Unauthorized` | Email/password salah atau akun tidak aktif. |
+| `404 Not Found` | Data atau relasi yang diminta tidak ditemukan. |
+| `409 Conflict` | Data duplikat (mis. email, nama kategori, atau payment/shipment untuk order yang sama). |
+
+---
+
+### 1. Auth (`/auth`)
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` | Mendaftarkan user baru (password di-hash dengan `scrypt`). | `201` |
+| `POST` | `/auth/login` | Login user dan menghasilkan `accessToken` (JWT HS256). | `200` |
+| `POST` | `/auth/forgot-password` | Membuat `resetToken` (berlaku 15 menit) untuk reset password. | `200` |
+| `PATCH` | `/auth/password-recovery` | Mengubah password menggunakan `resetToken`. | `200` |
+| `POST` | `/auth/verify-password` | Memverifikasi kecocokan password terhadap hash di database. | `200` |
+
+**Contoh Payload `POST /auth/register`**
+```json
+{
+  "nama": "Budi Santoso",
+  "email": "budi@example.com",
+  "phone": "081234567890",
+  "alamat": "Jl. Merdeka No. 1, Tegal",
+  "foto": "budi.jpg",
+  "password": "password123",
+  "confirmPassword": "password123"
+}
+```
+*Field opsional: `foto`.*
+
+**Contoh Payload `POST /auth/login` & `POST /auth/verify-password`**
+```json
+{
+  "email": "budi@example.com",
+  "password": "password123"
+}
+```
+
+**Contoh Payload `POST /auth/forgot-password`**
+```json
+{
+  "email": "budi@example.com"
+}
+```
+
+**Contoh Payload `PATCH /auth/password-recovery`**
+```json
+{
+  "email": "budi@example.com",
+  "resetToken": "<token-dari-forgot-password>",
+  "newPassword": "newpassword123",
+  "confirmPassword": "newpassword123"
+}
+```
+
+---
+
+### 2. Categories (`/categories`)
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/categories` | Menampilkan semua kategori (urut `createdAt DESC`). | `200` |
+| `GET` | `/categories/:id` | Menampilkan detail kategori berdasarkan UUID. | `200` |
+| `POST` | `/categories` | Menambahkan kategori baru (`name` harus unik). | `201` |
+| `PUT` | `/categories/:id` | Mengubah data kategori berdasarkan UUID. | `200` |
+| `DELETE` | `/categories/:id` | Menghapus kategori berdasarkan UUID. | `200` |
+
+**Contoh Payload `POST /categories` & `PUT /categories/:id`**
+```json
+{
+  "name": "Programming"
+}
+```
+
+---
+
+### 3. Publishers (`/publishers`)
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/publishers` | Menampilkan semua penerbit (urut `createdAt DESC`). | `200` |
+| `GET` | `/publishers/:id` | Menampilkan detail penerbit berdasarkan UUID. | `200` |
+| `POST` | `/publishers` | Menambahkan penerbit baru. | `201` |
+| `PUT` | `/publishers/:id` | Mengubah data penerbit berdasarkan UUID. | `200` |
+| `DELETE` | `/publishers/:id` | Menghapus penerbit berdasarkan UUID. | `200` |
+
+**Contoh Payload `POST /publishers` & `PUT /publishers/:id`**
+```json
+{
+  "name": "Gramedia Pustaka Utama"
+}
+```
+
+---
+
+### 4. Authors (`/author`)
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/author` | Menampilkan semua pengarang (urut `createdAt DESC`). | `200` |
+| `GET` | `/author/:id` | Menampilkan detail pengarang berdasarkan UUID. | `200` |
+| `POST` | `/author` | Menambahkan pengarang baru. | `201` |
+| `PUT` | `/author/:id` | Mengubah data pengarang berdasarkan UUID. | `200` |
+| `DELETE` | `/author/:id` | Menghapus pengarang (`softDelete`). | `200` |
+
+**Contoh Payload `POST /author` & `PUT /author/:id`**
+```json
+{
+  "nama_pengarang": "Andrea Hirata",
+  "foto": "andrea.jpg",
+  "alamat": "Belitung"
+}
+```
+
+---
+
+### 5. Books (`/books`)
+
+Menyimpan data buku beserta relasi many-to-many ke tabel `book_authors` menggunakan transaksi (`dataSource.transaction`).
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/books` | Menampilkan semua buku beserta relasi `category`, `publisher`, dan `bookAuthors.author`. | `200` |
+| `GET` | `/books/:id` | Menampilkan detail buku beserta relasinya. | `200` |
+| `POST` | `/books` | Menambahkan buku baru dan menyimpan `authorIds` ke `book_authors`. | `201` |
+| `PUT` | `/books/:id` | Mengubah buku dan memperbarui relasi di `book_authors`. | `200` |
+| `DELETE` | `/books/:id` | Menghapus buku (`softDelete`). | `200` |
+
+**Contoh Payload `POST /books` & `PUT /books/:id`**
+```json
+{
+  "title": "Clean Code",
+  "isbn": "978-0132350884",
+  "publishedYear": 2008,
+  "isAvailable": true,
+  "stock": 10,
+  "price": 150000,
+  "categoryId": "<uuid-category>",
+  "publisherId": "<uuid-publisher>",
+  "authorIds": [
+    "<uuid-author-1>",
+    "<uuid-author-2>"
+  ]
+}
+```
+*Field opsional: `isAvailable` (default `true`), `publisherId` (nullable).*
+
+---
+
+### 6. Customers (`/customers`)
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/customers` | Menampilkan semua customer beserta daftar `addresses`. | `200` |
+| `GET` | `/customers/:id` | Menampilkan detail customer beserta daftar `addresses`. | `200` |
+| `POST` | `/customers` | Menambahkan customer baru. | `201` |
+| `PUT` | `/customers/:id` | Mengubah data customer berdasarkan UUID. | `200` |
+| `DELETE` | `/customers/:id` | Menghapus customer (`softDelete`). | `200` |
+
+**Contoh Payload `POST /customers` & `PUT /customers/:id`**
+```json
+{
+  "nama": "Budi Santoso",
+  "email": "budi@example.com",
+  "phone": "081234567890",
+  "password": "password123",
+  "alamat": "Tegal"
+}
+```
+
+---
+
+### 7. Customer Addresses (`/customers/:customerId/addresses`)
+
+Nested resource di bawah `CustomersModule` untuk menyimpan beberapa alamat pengiriman milik satu customer.
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/customers/:customerId/addresses` | Menampilkan semua alamat milik customer. | `200` |
+| `GET` | `/customers/:customerId/addresses/:id` | Menampilkan detail alamat milik customer. | `200` |
+| `POST` | `/customers/:customerId/addresses` | Menambahkan alamat baru untuk customer. | `201` |
+| `PUT` | `/customers/:customerId/addresses/:id` | Mengubah alamat milik customer. | `200` |
+| `DELETE` | `/customers/:customerId/addresses/:id` | Menghapus alamat milik customer. | `200` |
+
+**Contoh Payload `POST /customers/:customerId/addresses` & `PUT /customers/:customerId/addresses/:id`**
+```json
+{
+  "recipientName": "Budi Santoso",
+  "phone": "081234567890",
+  "address": "Jl. Merdeka No. 10, RT 01/RW 02",
+  "city": "Tegal",
+  "postalCode": "52111"
+}
+```
+
+---
+
+### 8. Orders (`/orders`)
+
+Seluruh operasi tulis (`POST`, `PUT`, `DELETE`) menggunakan **ACID Transaction** (`dataSource.transaction`) dengan `pessimistic_write` lock pada tabel `books`:
+- `POST /orders`: menyimpan header ke `orders`, detail ke `order_items` (snapshot harga dari `books.price`), dan mengurangi `books.stock`.
+- `PUT /orders/:id`: mengembalikan stok item lama, memvalidasi & mengurangi stok item baru, lalu mengganti `order_items` dan `totalAmount`.
+- `DELETE /orders/:id`: mengembalikan `books.stock` lalu menghapus `order_items` dan `orders`.
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/orders` | Menampilkan semua order beserta `customer` dan `items.book`. | `200` |
+| `GET` | `/orders/:id` | Menampilkan detail order beserta `customer` dan `items.book`. | `200` |
+| `POST` | `/orders` | Membuat order baru + `order_items` + mengurangi stok buku. | `201` |
+| `PUT` | `/orders/:id` | Mengubah order + memperbarui `order_items` + menyesuaikan stok buku. | `200` |
+| `DELETE` | `/orders/:id` | Menghapus order + mengembalikan stok buku. | `200` |
+
+**Contoh Payload `POST /orders` & `PUT /orders/:id`**
+```json
+{
+  "customerId": "<uuid-customer>",
+  "orderNumber": "ORDER-001",
+  "status": "pending",
+  "shippingRecipientName": "Budi Santoso",
+  "shippingPhone": "081234567890",
+  "shippingAddress": "Jl. Merdeka No. 10, RT 01/RW 02",
+  "shippingCity": "Tegal",
+  "shippingPostalCode": "52111",
+  "items": [
+    {
+      "bookId": "<uuid-book>",
+      "quantity": 2
+    }
+  ]
+}
+```
+*Field opsional: `status` (`pending` \| `paid` \| `processing` \| `shipped` \| `completed` \| `cancelled` — pada `POST` selalu diawali `pending`), `items[].price` (opsional, harga selalu di-snapshot dari database).*
+
+---
+
+### 9. Payments (`/payments`)
+
+Relasi 1-to-1 terhadap `orders` (1 order maksimal 1 data pembayaran). Menggunakan transaksi untuk menyinkronkan `orders.status` (`paid` → `OrderStatus.PAID`, `refunded` → `OrderStatus.CANCELLED`).
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/payments` | Menampilkan semua data pembayaran beserta relasi `order`. | `200` |
+| `GET` | `/payments/:id` | Menampilkan detail pembayaran berdasarkan UUID. | `200` |
+| `POST` | `/payments` | Menambahkan data pembayaran baru dan menyinkronkan status order. | `201` |
+| `PUT` | `/payments/:id` | Mengubah data pembayaran dan menyinkronkan status order. | `200` |
+| `DELETE` | `/payments/:id` | Menghapus data pembayaran berdasarkan UUID. | `200` |
+
+**Contoh Payload `POST /payments` & `PUT /payments/:id`**
+```json
+{
+  "orderId": "<uuid-order>",
+  "paymentMethod": "bank_transfer",
+  "amount": 300000,
+  "status": "paid"
+}
+```
+*Field opsional: `amount` (default mengikuti `order.totalAmount`), `status` (`pending` \| `paid` \| `failed` \| `refunded`, default `pending`), `paidAt` (ISO date string, terisi otomatis jika status `paid`).*
+
+---
+
+### 10. Shipments (`/shipments`)
+
+Relasi 1-to-1 terhadap `orders` (1 order maksimal 1 data pengiriman). Menggunakan transaksi untuk menyinkronkan `orders.status` (`shipped` → `OrderStatus.SHIPPED`, `delivered` → `OrderStatus.COMPLETED`).
+
+| Method | Endpoint | Deskripsi | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/shipments` | Menampilkan semua data pengiriman beserta relasi `order`. | `200` |
+| `GET` | `/shipments/:id` | Menampilkan detail pengiriman berdasarkan UUID. | `200` |
+| `POST` | `/shipments` | Menambahkan data pengiriman baru dan menyinkronkan status order. | `201` |
+| `PUT` | `/shipments/:id` | Mengubah data pengiriman dan menyinkronkan status order. | `200` |
+| `DELETE` | `/shipments/:id` | Menghapus data pengiriman berdasarkan UUID. | `200` |
+
+**Contoh Payload `POST /shipments` & `PUT /shipments/:id`**
+```json
+{
+  "orderId": "<uuid-order>",
+  "courier": "JNE",
+  "trackingNumber": "JNE123456789",
+  "status": "shipped"
+}
+```
+*Field opsional: `trackingNumber`, `status` (`pending` \| `shipped` \| `delivered` \| `returned`, default `pending`), `shippedAt` (terisi otomatis saat `shipped`/`delivered`), `deliveredAt` (terisi otomatis saat `delivered`).*
+
+---
+
+### 🧭 Urutan Pengujian yang Disarankan (End-to-End)
+
+1. `POST /auth/register` → `POST /auth/login` (uji autentikasi user)
+2. `POST /categories`, `POST /publishers`, dan `POST /author` (siapkan master data)
+3. `POST /books` menggunakan `categoryId`, `publisherId`, dan `authorIds` (cek relasi `book_authors`)
+4. `POST /customers` → `POST /customers/:customerId/addresses` (siapkan pelanggan & alamat pengiriman)
+5. `POST /orders` menggunakan `customerId`, salinan alamat pengiriman, dan `items` (cek `order_items` & pengurangan `books.stock`)
+6. `POST /payments` dengan `status: "paid"` (cek `orders.status` berubah menjadi `paid`)
+7. `POST /shipments` dengan `status: "shipped"`, lalu `PUT /shipments/:id` dengan `status: "delivered"` (cek `orders.status` berubah ke `shipped` → `completed`)
+
 ## Run tests
 
 ```bash

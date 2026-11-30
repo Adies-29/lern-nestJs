@@ -4,6 +4,7 @@ import type { Relation } from "typeorm";
 import { Publisher } from "../../publishers/entities/publishers.entity.js";
 import { BookAuthor } from "./book-author.entity.js";
 import { OrderItem } from "../../orders/entities/order-item.entity.js";
+import { decimalTransformer } from "../../config/decimal.transformers.js";
 
 @Entity({name:'books'})
 export class Book{
@@ -22,8 +23,8 @@ export class Book{
     @Column({type:'boolean', default: true})
     isAvailable: boolean;
 
-    @Column({ type: 'decimal', precision: 12, scale: 2, default: 0})
-    price: string;
+    @Column({ type: 'decimal', precision: 12, scale: 2, default: 0, transformer: decimalTransformer })
+    price: number;
 
     @Column({ type: 'int', default: 0 })
     stock: number;
