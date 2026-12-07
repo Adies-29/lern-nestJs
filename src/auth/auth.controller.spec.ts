@@ -15,10 +15,8 @@ describe('AuthController', () => {
   };
 
   const registerPayload = {
-    nama: 'Budi Santoso',
+    name: 'Budi Santoso',
     email: 'budi@example.com',
-    phone: '081234567890',
-    alamat: 'Jl. Merdeka No. 1, Tegal',
     password: 'password123',
     confirmPassword: 'password123',
   };

@@ -65,11 +65,8 @@ export class AuthService {
         const hashedPassword = await this.hashPassword(registerDto.password);
 
         const newUser = this.userRepository.create({
-            nama: registerDto.nama,
+            name: registerDto.name,
             email: registerDto.email,
-            phone: registerDto.phone,
-            alamat: registerDto.alamat,
-            foto: registerDto.foto,
             password: hashedPassword
         });
 
@@ -87,8 +84,24 @@ export class AuthService {
         accessToken: string;
         user: SafeUser;
     }> {
-        const user = await this.userRepository.findOneBy({
-            email: loginDto.email
+        const user = await this.userRepository.findOne({
+            where: { email: loginDto.email },
+            relations: { userRoles: { role: true } },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                password: true,
+                isActive: true,
+                createdAt: true,
+                updatedAt: true,
+                userRoles: {
+                    id: true,
+                    userId: true,
+                    roleId: true,
+                    role: { id: true, name: true, isActive: true }
+                }
+            }
         });
 
         if (!user) {
@@ -210,8 +223,13 @@ export class AuthService {
         message: string;
         isValid: boolean;
     }> {
-        const user = await this.userRepository.findOneBy({
-            email: verifyPasswordDto.email
+        const user = await this.userRepository.findOne({
+            where: { email: verifyPasswordDto.email },
+            select: {
+                id: true,
+                email: true,
+                password: true
+            }
         });
 
         if (!user) {
@@ -265,6 +283,10 @@ export class AuthService {
 
     //membuat JWT sederhana (HS256) menggunakan modul crypto bawaan Node.js
     private generateAccessToken(user: User): string {
+        const roles =
+            user.userRoles
+                ?.filter((userRole) => userRole.role?.isActive)
+                .map((userRole) => userRole.role.name) ?? [];
         const secret = process.env.JWT_SECRET ?? 'dev-secret-key';
         const header = Buffer.from(
             JSON.stringify({ alg: 'HS256', typ: 'JWT' })
@@ -274,7 +296,7 @@ export class AuthService {
             JSON.stringify({
                 sub: user.id,
                 email: user.email,
-                role: user.role,
+                roles,
                 iat: now,
                 exp: now + 60 * 60 * 24
             })

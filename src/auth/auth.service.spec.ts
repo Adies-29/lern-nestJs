@@ -12,13 +12,14 @@ import { AuthService } from './auth.service.js';
 describe('AuthService', () => {
   let service: AuthService;
   const userRepository = {
+    findOne: vi.fn(),
     findOneBy: vi.fn(),
     create: vi.fn((data: unknown) => data),
     save: vi.fn(),
   };
 
   const registerDto = {
-    nama: 'Budi Santoso',
+    name: 'Budi Santoso',
     email: 'budi@example.com',
     phone: '081234567890',
     alamat: 'Jl. Merdeka No. 1, Tegal',
@@ -90,12 +91,20 @@ describe('AuthService', () => {
   it('logs in a registered user and returns accessToken', async () => {
     let storedUser: User | null = null;
     userRepository.findOneBy.mockImplementation(async () => storedUser);
+    userRepository.findOne.mockImplementation(async () => storedUser);
     userRepository.save.mockImplementation(async (user: Partial<User>) => {
       storedUser = {
         ...user,
         id: 'user-id',
-        role: 'user',
         isActive: true,
+        userRoles: [
+          {
+            id: 'user-role-id',
+            userId: 'user-id',
+            roleId: 'role-id',
+            role: { id: 'role-id', name: 'admin', isActive: true },
+          },
+        ],
       } as User;
       return storedUser;
     });
@@ -111,16 +120,20 @@ describe('AuthService', () => {
     expect(loginResult.accessToken.split('.')).toHaveLength(3);
     expect(loginResult.user.email).toBe(registerDto.email);
     expect('password' in loginResult.user).toBe(false);
+    const tokenPayload = JSON.parse(
+      Buffer.from(loginResult.accessToken.split('.')[1], 'base64url').toString(),
+    ) as { roles: string[] };
+    expect(tokenPayload.roles).toEqual(['admin']);
   });
 
   it('rejects login with wrong password', async () => {
     let storedUser: User | null = null;
     userRepository.findOneBy.mockImplementation(async () => storedUser);
+    userRepository.findOne.mockImplementation(async () => storedUser);
     userRepository.save.mockImplementation(async (user: Partial<User>) => {
       storedUser = {
         ...user,
         id: 'user-id',
-        role: 'user',
         isActive: true,
       } as User;
       return storedUser;
@@ -139,11 +152,11 @@ describe('AuthService', () => {
   it('supports forgotPassword, passwordRecovery, and verifyPassword flow', async () => {
     let storedUser: User | null = null;
     userRepository.findOneBy.mockImplementation(async () => storedUser);
+    userRepository.findOne.mockImplementation(async () => storedUser);
     userRepository.save.mockImplementation(async (user: Partial<User>) => {
       storedUser = {
         ...user,
         id: 'user-id',
-        role: 'user',
         isActive: true,
       } as User;
       return storedUser;

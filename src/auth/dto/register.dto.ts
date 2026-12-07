@@ -1,7 +1,6 @@
 import {
     IsEmail,
     IsNotEmpty,
-    IsOptional,
     IsString,
     MaxLength,
     MinLength,
@@ -11,26 +10,12 @@ export class RegisterDto {
     @IsString({ message: 'Nama harus berupa teks' })
     @IsNotEmpty({ message: 'Nama tidak boleh kosong' })
     @MaxLength(65, { message: 'Nama maksimal 65 karakter' })
-    readonly nama: string;
+    readonly name: string;
 
     @IsEmail({}, { message: 'Email harus valid' })
     @IsNotEmpty({ message: 'Email tidak boleh kosong' })
     @MaxLength(65, { message: 'Email maksimal 65 karakter' })
     readonly email: string;
-
-    @IsString({ message: 'Nomor telepon harus berupa teks' })
-    @IsNotEmpty({ message: 'Nomor telepon tidak boleh kosong' })
-    @MaxLength(65, { message: 'Nomor telepon maksimal 65 karakter' })
-    readonly phone: string;
-
-    @IsString({ message: 'Alamat harus berupa teks' })
-    @IsNotEmpty({ message: 'Alamat tidak boleh kosong' })
-    readonly alamat: string;
-
-    @IsOptional()
-    @IsString({ message: 'Foto harus berupa teks' })
-    @MaxLength(65, { message: 'Foto maksimal 65 karakter' })
-    readonly foto?: string;
 
     @IsString({ message: 'Password harus berupa teks' })
     @IsNotEmpty({ message: 'Password tidak boleh kosong' })

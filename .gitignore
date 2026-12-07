@@ -2,9 +2,13 @@
 /dist
 /node_modules
 /build
+/docs
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Database migrations
+/migrations
 
 # Logs
 logs
