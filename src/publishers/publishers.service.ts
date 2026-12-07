@@ -1,53 +1,59 @@
-import { Injectable } from '@nestjs/common';
-import { Publisher } from './entities/publisher-entity.js';
-import { Repository } from 'typeorm';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { CreatePublisherDto } from './dto/create-publisher.js';
+import { Repository } from 'typeorm';
+import { Publisher } from './entities/publishers.entity.js';
+import { CreatePublisherDto } from './dto/createPublisher.dto.js';
 
 @Injectable()
 export class PublishersService {
-  constructor(
-    @InjectRepository(Publisher)
-    private readonly publisherRepository: Repository<Publisher>,
-  ) {}
+    constructor(
+        @InjectRepository(Publisher)
+        private readonly publisherRepository: Repository<Publisher>
+    ) {}
 
-  //tampilakan author
-  async findAll(): Promise<Publisher[]> {
-    return await this.publisherRepository.find({
-      order: { createdAt: 'DESC' },
-    });
-  }
-  //tampilakan data berdasrkan id
-  async findOne(id: string): Promise<Publisher> {
-    const publisher = await this.publisherRepository.findOneBy({ id });
-
-    if (!publisher) {
-      throw new Error(`Author with id ${id} not found`);
+    //menampilkan semua data publisher
+    async findAll(): Promise<Publisher[]> {
+        return await this.publisherRepository.find({
+            order: { createdAt: 'DESC' }
+        });
     }
-    return publisher;
-  }
 
-  //menambah data
-  async create(publisher: CreatePublisherDto): Promise<Publisher> {
-    const newPublisher = this.publisherRepository.create(publisher);
-    return await this.publisherRepository.save(newPublisher);
-  }
+    //menampilkan data publisher berdasarkan id
+    async findById(id: string): Promise<Publisher> {
+        const publisher = await this.publisherRepository.findOneBy({ id });
 
-  //update data
-  async update(id: string, author: CreatePublisherDto): Promise<Publisher> {
-    const index = await this.findOne(id);
-    const updatePublisher = this.publisherRepository.merge(index, author);
-    return await this.publisherRepository.save(updatePublisher);
-  }
+        if (!publisher) {
+            throw new NotFoundException(`Publisher ${id} tidak ditemukan`);
+        }
 
-  //hapus data
-  async delete(id: string): Promise<{ message: string; deleteId: string }> {
-    await this.findOne(id);
+        return publisher;
+    }
 
-    await this.publisherRepository.softDelete(id);
-    return {
-      message: 'publisher dihapus',
-      deleteId: id,
-    };
-  }
+    //menyimpan data publisher baru
+    async create(publisher: CreatePublisherDto): Promise<Publisher> {
+        const newPublisher = this.publisherRepository.create(publisher);
+
+        return await this.publisherRepository.save(newPublisher);
+    }
+
+    //mengubah data publisher berdasarkan id
+    async update(id: string, updatePublisher: CreatePublisherDto): Promise<Publisher> {
+        const publisher = await this.findById(id);
+
+        const updatedPublisher = this.publisherRepository.merge(publisher, updatePublisher);
+
+        return await this.publisherRepository.save(updatedPublisher);
+    }
+
+    //menghapus data publisher berdasarkan id
+    async remove(id: string): Promise<{ message: string; deletedId: string }> {
+        await this.findById(id);
+
+        await this.publisherRepository.delete(id);
+
+        return {
+            message: `Publisher ${id} berhasil dihapus`,
+            deletedId: id
+        };
+    }
 }

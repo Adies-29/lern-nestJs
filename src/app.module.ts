@@ -1,22 +1,44 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { BooksModule } from './books/books.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { LogMiddlewareMiddleware } from './middlewares/log-middleware/log-middleware.middleware.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CategoriesModule } from './categories/categories.module.js';
+import { UsersModule } from './users/users.module.js';
+import { AuthorModule } from './author/author.module.js';
 import { CustomersModule } from './customers/customers.module.js';
+import { CategoriesModule } from './categories/categories.module.js';
+import { PublishersModule } from './publishers/publishers.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
-import { PublishersModule } from './publishers/publishers.module.js';
-import { AuthorsModule } from './authors/authors.module.js';
 import { ShipmentsModule } from './shipments/shipments.module.js';
+import { RolesModule } from './roles/roles.module.js';
+import { PermissionsModule } from './permissions/permissions.module.js';
+  
 
 @Module({
   imports: [
-     TypeOrmModule.forRootAsync({
+    BooksModule, 
+    AuthModule,
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: Joi.object({
+        PORT: Joi.number().default(3000),
+        NODE_ENV: Joi.string()
+          .valid('development','staging','production')
+          .default('development'),
+        DB_HOST: Joi.string().required(),
+        DB_PORT: Joi.number().default(5432),
+        DB_USERNAME: Joi.string().required(),
+        DB_PASSWORD: Joi.string().required(),
+        DB_DATABASE: Joi.string().required()
+      })
+    }),
+
+    TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
@@ -26,37 +48,38 @@ import { ShipmentsModule } from './shipments/shipments.module.js';
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_DATABASE'),
 
-        // Otomatis membaca semua file *.entity.ts yang terdaftar di forFeature
-        autoLoadEntities: true,
+        autoLoadEntities:true, 
 
-        // HANYA AKTIF SAAT TAHAP DEVELOPMENT! DILARANG TRUE DI PRODUCTION!
-        synchronize: configService.get<string>('NODE_ENV') === 'development',
-      }),
-    }),
-    BooksModule,
-    ConfigModule.forRoot({
-      isGlobal: true,
-      validationSchema: Joi.object({
-        PORT: Joi.number().default(3000),
-        NODE_ENV: Joi.string()
-        .valid('development','staging','production')
-        .default('development'),
-        DB_HOST:Joi.string().required(),
-        DB_PORT:Joi.number().default(5432),
-        DB_USERNAME:Joi.string().required(),
-        DB_PASSWORD:Joi.string().default(123),
-        DB_DATABASE:Joi.string().required(),
+        // Matikan synchronize agar skema dikelola melalui migrasi
+        synchronize: false
       })
     }),
-    AuthModule,
-    CategoriesModule,
+
+    UsersModule,
+
+    AuthorModule,
+
     CustomersModule,
-    OrdersModule,
-    PaymentsModule,
+
+    CategoriesModule,
+
     PublishersModule,
-    AuthorsModule,
-    ShipmentsModule],
+
+    OrdersModule,
+
+    PaymentsModule,
+
+    ShipmentsModule,
+
+    RolesModule,
+
+    PermissionsModule
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule implements NestModule{
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(LogMiddlewareMiddleware).forRoutes('*');
+  }
+}

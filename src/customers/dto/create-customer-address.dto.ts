@@ -1,30 +1,27 @@
-import { IsNotEmpty, IsString, IsUUID } from "class-validator";
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
-export class CreateCustomerAddressDto{
+export class CreateCustomerAddressDto {
+    @IsString({ message: 'Nama penerima harus berupa teks' })
+    @IsNotEmpty({ message: 'Nama penerima harus diisi' })
+    @MaxLength(150, { message: 'Nama penerima maksimal 150 karakter' })
+    readonly recipientName: string;
 
-    @IsUUID('4', { message: 'Customer ID harus berupa UUID valid!' })
-    @IsNotEmpty({message:'customer id tidak boelh kosong'})
-    readonly customer_id:string;
+    @IsString({ message: 'Nomor telepon penerima harus berupa teks' })
+    @IsNotEmpty({ message: 'Nomor telepon penerima harus diisi' })
+    @MaxLength(20, { message: 'Nomor telepon penerima maksimal 20 karakter' })
+    readonly phone: string;
 
-    @IsNotEmpty({message:'recipient name harus diisi'})
-    @IsString({message:'recipient name harus berupa text'})
-    readonly recipientName:string;
+    @IsString({ message: 'Alamat harus berupa teks' })
+    @IsNotEmpty({ message: 'Alamat harus diisi' })
+    readonly address: string;
 
-    @IsNotEmpty({message:'phone harus diisi'})
-    @IsString({message:'phone harus berupa text'})
-    readonly phone:string;
+    @IsString({ message: 'Kota harus berupa teks' })
+    @IsNotEmpty({ message: 'Kota harus diisi' })
+    @MaxLength(100, { message: 'Kota maksimal 100 karakter' })
+    readonly city: string;
 
-    @IsNotEmpty({message:'address harus diisi'})
-    @IsString({message:'address harus berupa text'})
-    readonly address:string;
-
-    @IsNotEmpty({message:'city harus diisi'})
-    @IsString({message:'city harus berupa text'})
-    readonly city:string;
-
-    @IsNotEmpty({message:'postal code harus diisi'})
-    @IsString({message:'postal code harus berupa text'})
-    readonly postalCode:string
-
-
+    @IsString({ message: 'Kode pos harus berupa teks' })
+    @IsNotEmpty({ message: 'Kode pos harus diisi' })
+    @MaxLength(10, { message: 'Kode pos maksimal 10 karakter' })
+    readonly postalCode: string;
 }

@@ -1,35 +1,54 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn, PrimaryGeneratedColumn, type Relation, } from "typeorm";
-import { Order } from "./order-entity.js";
-import { Book } from "../../books/entities/book-entity.js";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import type { Relation } from "typeorm";
+import { Order } from "./order.entity.js";
+import { Book } from "../../books/entities/books.entity.js";
+import {decimalTransformer} from "../../config/decimal.transformers.js";
 
-@Entity('order_items')
-export class OrderItem{
-    @PrimaryGeneratedColumn('uuid')
-    id:string;
+@Entity({name:'order_items'})
+export class OrderItem {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-    @Column({type: 'uuid', name:'order_id'})
-    orderId:string;
+  @Column({ name: 'order_id', type: 'uuid' })
+  orderId: string;
 
-    @Column({type:'uuid', name: 'book_id'})
-    bookId:string;
+  @Column({ name: 'book_id', type: 'uuid' })
+  bookId: string;
 
-    @Column({type:'int'})
-    quantity:number;
+  @Column({ type: 'int' })
+  quantity: number;
 
-    @Column({type:'decimal', precision: 12, scale:2})
-    price:number;
+  // Snapshot harga satuan saat transaksi (bukan selalu sama dengan books.price)
+  @Column({
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
+  price: number;
 
-    @Column({type:'decimal', precision:12, scale:2})
-    subtotal:number;
+  @Column({
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
+  subtotal: number;
 
-    //relasi ke order
-    @ManyToOne('Order', (order: any) => order.items, { onDelete: 'CASCADE' })
+  // order_items (N) -> (1) orders
+  @ManyToOne(() => Order, (order) => order.items, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'order_id' })
   order: Relation<Order>;
 
-  // Gunakan string 'Book' dan tipe Relation<Book>
-  @ManyToOne('Book', (book: any) => book.orderItems)
+  // order_items (N) -> (1) books
+  @ManyToOne(() => Book, (book) => book.orderItems, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'book_id' })
   book: Relation<Book>;
+
+  @CreateDateColumn({ name: 'created_at' })
+    createdAt: Date;
+  
+  @UpdateDateColumn({ name: 'updated_at' })
+    updatedAt: Date;
 
 }

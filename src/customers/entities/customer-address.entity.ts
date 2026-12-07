@@ -1,43 +1,38 @@
-import { IsUUID } from "class-validator";
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
-import { Customer } from "./customer-entity.js";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Customer } from "./customer.entity.js";
+import type { Relation } from "typeorm";
 
-@Entity('customeraddress')
+@Entity({name:'customer_addresses'})
 export class CustomerAddress{
-
     @PrimaryGeneratedColumn('uuid')
-    id:string;
+    id: string;
 
-    @IsUUID('4', { message: 'Customer ID harus berupa UUID valid!' })
-    @Column({type:'uuid', name:'customer_id'    })
-    customerId:string;
+    @Column({ name: 'customer_id', type: 'uuid' })
+    customerId: string;
 
-    @Column({type:'varchar', length:150, name:'recipient_name'})
-    recipientName:string;
+    @Column({ name: 'recipient_name', type: 'varchar', length: 150 })
+    recipientName: string;
 
-    @Column({type:'varchar', length:20})
-    phone:string;
+    @Column({ type: 'varchar', length: 20 })
+    phone: string;
 
-    @Column({type:'text'})
-    address:string;
+    @Column({ type: 'text' })
+    address: string;
 
-    @Column({type:'varchar', length:100})
-    city:string;
+    @Column({ type: 'varchar', length: 100 })
+    city: string;
 
-    @Column({type:'varchar', length:10, name:'postal_code'})
-    postalCode:string;
+    // customer_addresses (N) -> (1) users (pelanggan)
+    @ManyToOne(() => Customer, (customer) => customer.addresses, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'customer_id' })
+    customer: Relation<Customer>;
 
-    @Column({type:'timestamp', name:'created_at'})
-    createdAt:Date;
+    @Column({ name: 'postal_code', type: 'varchar', length: 10 })
+    postalCode: string;
 
-    @Column({type:'timestamp', name:'updated_at'})
-    updatedAt:Date;
-
-    // Relasi ke customer (banyak address bisa dimiliki 1 customer yang sama)
-    @ManyToOne('Customer', (customer: any) => customer.addresses, {
-    onDelete: 'CASCADE',
-    })
-    @JoinColumn({name:'customer_id'})
-    customer: Customer
-
+    @CreateDateColumn({ name: 'created_at' })
+    createdAt: Date;
+    
+    @UpdateDateColumn({ name: 'updated_at' })
+    updatedAt: Date;
 }
