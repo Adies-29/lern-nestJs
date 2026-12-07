@@ -8,7 +8,7 @@
 *.tsbuildinfo
 
 # Database migrations
-/migrations
+migrations/
 
 # Logs
 logs
